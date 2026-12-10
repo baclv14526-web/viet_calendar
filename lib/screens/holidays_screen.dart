@@ -79,11 +79,11 @@ class _HolidaysScreenState extends State<HolidaysScreen>
         final h = holidays[index];
         final lunar = showLunar ? null : LunarConverter.solarToLunar(h.date);
         final now = DateTime.now();
-        final daysDiff = h.date.difference(now).inDays;
-        final isPast = h.date.isBefore(now);
-        final isToday = h.date.day == now.day &&
-            h.date.month == now.month &&
-            h.date.year == now.year;
+        final today = DateTime(now.year, now.month, now.day);
+        final holidayDate = DateTime(h.date.year, h.date.month, h.date.day);
+        final daysDiff = holidayDate.difference(today).inDays;
+        final isToday = holidayDate == today;
+        final isPast = holidayDate.isBefore(today);
 
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
@@ -143,7 +143,7 @@ class _HolidaysScreenState extends State<HolidaysScreen>
                   ),
                 if (lunar != null)
                   Text(
-                    '🌙 ${lunar.day}/${lunar.month} âm lịch',
+                    '🌙 ${lunar.day}/${lunar.month}${lunar.isLeapMonth ? " (nhuận)" : ""} âm lịch',
                     style: TextStyle(
                       fontSize: 11,
                       color: Theme.of(context).colorScheme.secondary,

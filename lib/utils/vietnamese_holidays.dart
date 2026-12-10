@@ -90,6 +90,16 @@ class VietnameseHolidays {
       color: const Color(0xFF3F51B5),
     ));
 
+    // Ngày Văn hóa Việt Nam - 24/11
+    holidays.add(_createHoliday(
+      id: 'culture_day_$year',
+      title: '🏮 Ngày Văn hóa Việt Nam',
+      description: 'Ngày Văn hóa Việt Nam 24/11',
+      date: DateTime(year, 11, 24),
+      type: EventType.holiday,
+      color: const Color(0xFF8E24AA),
+    ));
+
     // Ngày Quân đội Nhân dân - 22/12
     holidays.add(_createHoliday(
       id: 'army_day_$year',
@@ -138,7 +148,7 @@ class VietnameseHolidays {
         // Mùng 1 Tết
         lunarHolidays.add(_createHoliday(
           id: 'tet_1_$year',
-          title: '🧧 Mùng 1 Tết - ${LunarConverter.getLunarYearName(y + 1)}',
+          title: '🧧 Mùng 1 Tết - ${LunarConverter.getLunarYearName(y)}',
           description: 'Tết Nguyên Đán - Mùng 1 tháng Giêng âm lịch',
           date: tetDate,
           type: EventType.lunarHoliday,
@@ -263,10 +273,11 @@ class VietnameseHolidays {
     final endSearch = DateTime(lunarYear + 1, lunarMonth < 11 ? lunarMonth + 2 : 12, 31);
 
     for (DateTime d = startSearch;
-        d.isBefore(endSearch);
-        d = d.add(const Duration(days: 1))) {
+        !d.isAfter(endSearch);
+        d = DateTime(d.year, d.month, d.day + 1)) {
       final lunar = LunarConverter.solarToLunar(d);
-      if (lunar.day == lunarDay &&
+      if (!lunar.isLeapMonth &&
+          lunar.day == lunarDay &&
           lunar.month == lunarMonth &&
           lunar.year == lunarYear) {
         return d;

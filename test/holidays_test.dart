@@ -70,11 +70,28 @@ void main() {
       expect(h.type, equals(EventType.holiday));
     });
 
-    test('Có Tết Nguyên Đán (âm lịch)', () {
-      final tet = holidays2025.where(
+    test('Có ngày 24/11 Văn hóa Việt Nam', () {
+      final h = holidays2025.firstWhere(
+        (e) => e.date.month == 11 && e.date.day == 24,
+        orElse: () => throw Exception('Không tìm thấy 24/11'),
+      );
+      expect(h.type, equals(EventType.holiday));
+      expect(h.title, contains('Văn hóa Việt Nam'));
+    });
+
+    test('Có Tết Nguyên Đán (âm lịch) đúng tên năm Can Chi', () {
+      final tet2025 = holidays2025.firstWhere(
         (e) => e.type == EventType.lunarHoliday && e.title.contains('Mùng 1'),
       );
-      expect(tet, isNotEmpty);
+      expect(tet2025.title, contains('Ất Tỵ'));
+      expect(tet2025.date, equals(DateTime(2025, 1, 29)));
+
+      final holidays2026 = VietnameseHolidays.getHolidaysForYear(2026);
+      final tet2026 = holidays2026.firstWhere(
+        (e) => e.type == EventType.lunarHoliday && e.title.contains('Mùng 1'),
+      );
+      expect(tet2026.title, contains('Bính Ngọ'));
+      expect(tet2026.date, equals(DateTime(2026, 2, 17)));
     });
 
     test('Có Tết Trung Thu (âm lịch)', () {

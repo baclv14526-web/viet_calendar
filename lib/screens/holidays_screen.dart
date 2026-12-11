@@ -21,7 +21,11 @@ class _HolidaysScreenState extends State<HolidaysScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _allHolidays = VietnameseHolidays.getHolidaysForYear(_year);
+    final currentYearHolidays = VietnameseHolidays.getHolidaysForYear(_year);
+    final nextYearLunarHolidays =
+        VietnameseHolidays.getHolidaysForYear(_year + 1)
+            .where((h) => h.type == EventType.lunarHoliday);
+    _allHolidays = [...currentYearHolidays, ...nextYearLunarHolidays];
     _allHolidays.sort((a, b) => a.date.compareTo(b.date));
   }
 
@@ -147,6 +151,16 @@ class _HolidaysScreenState extends State<HolidaysScreen>
                     style: TextStyle(
                       fontSize: 11,
                       color: Theme.of(context).colorScheme.secondary,
+                    ),
+                  ),
+                if (showLunar)
+                  Text(
+                    '📅 ${DateFormat('dd/MM/yyyy').format(h.date)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isPast && !isToday
+                          ? Colors.grey
+                          : Theme.of(context).colorScheme.secondary,
                     ),
                   ),
               ],

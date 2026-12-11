@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import '../services/calendar_bloc.dart';
 import '../models/calendar_event.dart';
 import '../services/database_service.dart';
+import '../utils/event_backup_helper.dart';
 import 'add_event_screen.dart';
 
 class ManageEventsScreen extends StatefulWidget {
@@ -194,6 +197,40 @@ class _ManageEventsScreenState extends State<ManageEventsScreen>
                   }),
             ),
           ] else ...[
+            // Import / Export sự kiện
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.import_export),
+              tooltip: 'Import / Export sự kiện',
+              onSelected: (value) {
+                if (value == 'export') {
+                  _showExportSheet();
+                } else if (value == 'import') {
+                  _showImportSheet();
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'export',
+                  child: Row(
+                    children: [
+                      Icon(Icons.upload_file, size: 20),
+                      SizedBox(width: 10),
+                      Text('Export sự kiện (JSON)'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'import',
+                  child: Row(
+                    children: [
+                      Icon(Icons.download, size: 20),
+                      SizedBox(width: 10),
+                      Text('Import sự kiện (JSON)'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             // Bật chọn nhiều
             IconButton(
               icon: const Icon(Icons.checklist),
@@ -646,6 +683,472 @@ class _ManageEventsScreenState extends State<ManageEventsScreen>
     if (mounted) {
       messenger.showSnackBar(
         SnackBar(content: Text('Đã xóa $pastCount sự kiện đã qua')),
+      );
+    }
+  }
+
+  // ─── Import / Export ──────────────────────────────────────────────────────
+
+  Future<void> _showExportSheet() async {
+    if (_allEvents.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chưa có sự kiện tự tạo nào để export')),
+      );
+      return;
+    }
+
+    final jsonStr = EventBackupHelper.exportToJson(_allEvents);
+    final count = _allEvents.length;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.45,
+          maxChildSize: 0.92,
+          expand: false,
+          builder: (_, scrollCtrl) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(Icons.upload_file, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Export $count sự kiện',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const Text(
+                  'Sao chép nội dung JSON bên dưới hoặc lưu thành file .json để sao lưu và khôi phục sau này.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      controller: scrollCtrl,
+                      child: SelectableText(
+                        jsonStr,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.save_alt),
+                        label: const Text('Lưu file .json'),
+                        onPressed: () => _saveExportToFile(ctx, jsonStr),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.copy),
+                        label: const Text('Sao chép JSON'),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(ClipboardData(text: jsonStr));
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  'Đã sao chép $count sự kiện vào Clipboard'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _saveExportToFile(BuildContext sheetCtx, String jsonStr) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final fileName = 'lich_viet_events_$stamp.json';
+
+    try {
+      final downloadDir = Directory('/storage/emulated/0/Download');
+      if (!await downloadDir.exists()) {
+        throw const FileSystemException('Không tìm thấy thư mục Download');
+      }
+      final file = File('${downloadDir.path}/$fileName');
+      await file.writeAsString(jsonStr, flush: true);
+
+      if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Đã lưu: Download/$fileName')),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Không thể ghi trực tiếp vào Download. Vui lòng dùng "Sao chép JSON".'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showImportSheet() async {
+    final jsonCtrl = TextEditingController();
+    EventImportResult? parsedResult;
+    String? parseError;
+    bool replaceAll = false;
+
+    void validateInput(String text, StateSetter setSheetState) {
+      if (text.trim().isEmpty) {
+        setSheetState(() {
+          parsedResult = null;
+          parseError = null;
+        });
+        return;
+      }
+      try {
+        final result = EventBackupHelper.parseFromJson(text);
+        setSheetState(() {
+          parsedResult = result;
+          parseError = null;
+        });
+      } catch (e) {
+        setSheetState(() {
+          parsedResult = null;
+          parseError = e.toString().replaceFirst('FormatException: ', '');
+        });
+      }
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final theme = Theme.of(ctx);
+          final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+          final validCount = parsedResult?.events.length ?? 0;
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(Icons.download, color: theme.colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Import sự kiện',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.paste, size: 18),
+                          label: const Text('Dán từ Clipboard'),
+                          onPressed: () async {
+                            final data =
+                                await Clipboard.getData(Clipboard.kTextPlain);
+                            final text = data?.text ?? '';
+                            jsonCtrl.text = text;
+                            validateInput(text, setSheetState);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.folder_open, size: 18),
+                          label: const Text('Từ file Download'),
+                          onPressed: () async {
+                            final picked = await _pickBackupFileFromDownload(ctx);
+                            if (picked != null) {
+                              jsonCtrl.text = picked;
+                              validateInput(picked, setSheetState);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: jsonCtrl,
+                    maxLines: 6,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Dán nội dung JSON đã export vào đây...',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: (val) => validateInput(val, setSheetState),
+                  ),
+                  const SizedBox(height: 10),
+                  if (parseError != null)
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline,
+                              color: Colors.red, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              parseError!,
+                              style: const TextStyle(
+                                  color: Colors.red, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (parsedResult != null)
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border:
+                            Border.all(color: Colors.green.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline,
+                              color: Colors.green, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              parsedResult!.skippedCount > 0
+                                  ? 'Tìm thấy $validCount sự kiện hợp lệ (bỏ qua ${parsedResult!.skippedCount} mục lỗi)'
+                                  : 'Tìm thấy $validCount sự kiện hợp lệ',
+                              style: const TextStyle(
+                                  color: Colors.green, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Thay thế toàn bộ sự kiện hiện có',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    subtitle: const Text(
+                      'Tắt để gộp thêm vào danh sách hiện tại',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    value: replaceAll,
+                    onChanged: (v) => setSheetState(() => replaceAll = v),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.download_done),
+                    label: Text(validCount > 0
+                        ? 'Import $validCount sự kiện'
+                        : 'Import sự kiện'),
+                    onPressed: validCount == 0
+                        ? null
+                        : () async {
+                            final eventsToImport = parsedResult!.events;
+                            Navigator.pop(ctx);
+                            await _performImport(
+                              eventsToImport,
+                              replaceAll: replaceAll,
+                            );
+                          },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    jsonCtrl.dispose();
+  }
+
+  Future<String?> _pickBackupFileFromDownload(BuildContext parentCtx) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final downloadDir = Directory('/storage/emulated/0/Download');
+      if (!await downloadDir.exists()) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Không tìm thấy thư mục Download')),
+        );
+        return null;
+      }
+
+      final files = downloadDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.toLowerCase().endsWith('.json'))
+          .toList()
+        ..sort((a, b) =>
+            b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+
+      if (files.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(
+              content: Text('Không tìm thấy file .json nào trong Download')),
+        );
+        return null;
+      }
+
+      if (!parentCtx.mounted) return null;
+      final selectedFile = await showDialog<File>(
+        context: parentCtx,
+        builder: (dCtx) => AlertDialog(
+          title: const Text('Chọn file sao lưu'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: files.length,
+              itemBuilder: (_, i) {
+                final f = files[i];
+                final name = f.uri.pathSegments.last;
+                return ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(name, style: const TextStyle(fontSize: 13)),
+                  onTap: () => Navigator.pop(dCtx, f),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Đóng'),
+            ),
+          ],
+        ),
+      );
+
+      if (selectedFile == null) return null;
+      return await selectedFile.readAsString();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Không thể đọc thư mục Download. Vui lòng dán JSON trực tiếp.'),
+        ),
+      );
+      return null;
+    }
+  }
+
+  Future<void> _performImport(
+    List<CalendarEvent> events, {
+    required bool replaceAll,
+  }) async {
+    final bloc = context.read<CalendarBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (replaceAll) {
+      for (final existing in _allEvents) {
+        bloc.add(DeleteEvent(existing.id));
+      }
+    }
+
+    for (final event in events) {
+      bloc.add(AddEvent(event));
+    }
+
+    await _loadEvents();
+
+    if (mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Đã import thành công ${events.length} sự kiện'),
+        ),
       );
     }
   }

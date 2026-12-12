@@ -325,7 +325,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Color _dayNumberColor() {
     if (_now.weekday == DateTime.sunday) return const Color(0xFFD32F2F);
-    if (_now.weekday == DateTime.saturday) return const Color(0xFF1565C0);
+    if (_now.weekday == DateTime.saturday) return const Color(0xFFF57C00);
     return const Color(0xFF212121);
   }
 
@@ -382,13 +382,19 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
+  Color _weekdayBannerColor() {
+    if (_now.weekday == DateTime.sunday) return const Color(0xFFD32F2F);
+    if (_now.weekday == DateTime.saturday) return const Color(0xFFF57C00);
+    return const Color(0xFF5A6D9D);
+  }
+
   // Hàng thứ trong tuần (3 ngôn ngữ)
   Widget _buildWeekdayRow(ThemeData theme) {
     final thu = DateFormat('EEEE', 'vi_VN').format(_now).toUpperCase();
     final thuHan = CanChiHelper.thuTrongTuanHan(_now);
 
     return Container(
-      color: const Color(0xFF5A6D9D),  // 0D47A1
+      color: _weekdayBannerColor(),
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -396,9 +402,9 @@ class _TodayScreenState extends State<TodayScreen> {
           // Thứ tiếng Anh
           Text(
             _thuViet(_now.weekday),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Colors.white70,
+              color: Colors.white.withOpacity(0.85),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -415,9 +421,9 @@ class _TodayScreenState extends State<TodayScreen> {
           // Thứ tiếng Hán
           Text(
             thuHan,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: Colors.white70,
+              color: Colors.white.withOpacity(0.85),
               fontFamily: 'serif',
             ),
           ),
@@ -478,24 +484,15 @@ class _TodayScreenState extends State<TodayScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  Text(
-                    'Tháng ${lunar.month}${lunar.isLeapMonth ? " nhuận" : ""}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: Colors.brown[600],
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${lunar.day}',
+                        'Tháng ${lunar.month}${lunar.isLeapMonth ? " nhuận" : ""}',
                         style: TextStyle(
-                          fontSize: 56,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.brown[700],
-                          height: 1.0,
+                          fontSize: 12.5,
+                          color: Colors.brown[600],
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -525,6 +522,15 @@ class _TodayScreenState extends State<TodayScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  Text(
+                    '${lunar.day}',
+                    style: TextStyle(
+                      fontSize: 56,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.brown[700],
+                      height: 1.0,
+                    ),
                   ),
                   GestureDetector(
                     onTap: () => _openDayView(context),

@@ -486,14 +486,45 @@ class _TodayScreenState extends State<TodayScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
-                    '${lunar.day}',
-                    style: TextStyle(
-                      fontSize: 56,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.brown[700],
-                      height: 1.0,
-                    ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${lunar.day}',
+                        style: TextStyle(
+                          fontSize: 56,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.brown[700],
+                          height: 1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            top: BorderSide(
+                              color: Colors.brown.withOpacity(0.25),
+                              width: 0.8,
+                            ),
+                            bottom: BorderSide(
+                              color: Colors.brown.withOpacity(0.25),
+                              width: 0.8,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          'ÂM LỊCH',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.brown[500],
+                            letterSpacing: 2.2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   GestureDetector(
                     onTap: () => _openDayView(context),

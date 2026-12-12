@@ -1,3 +1,4 @@
+import '../utils/can_chi_helper.dart';
 import '../utils/lunar_converter.dart';
 
 /// Tiện ích tính Can Chi và Giờ Hoàng Đạo
@@ -173,43 +174,7 @@ class CanChiUtils {
 
   // ─── Danh ngôn theo ngày ─────────────────────────────────────────────────
 
-  static const List<String> _quotes = [
-    'Có công mài sắt, có ngày nên kim.',
-    'Uống nước nhớ nguồn.',
-    'Học ăn, học nói, học gói, học mở.',
-    'Một con ngựa đau, cả tàu bỏ cỏ.',
-    'Bầu ơi thương lấy bí cùng.',
-    'Lời nói chẳng mất tiền mua, lựa lời mà nói cho vừa lòng nhau.',
-    'Trăm năm bia đá thì mòn, ngàn năm bia miệng hãy còn trơ trơ.',
-    'Cần cù bù thông minh.',
-    'Thương người như thể thương thân.',
-    'Đi một ngày đàng, học một sàng khôn.',
-    'Gần mực thì đen, gần đèn thì sáng.',
-    'Chớ thấy sóng cả mà ngã tay chèo.',
-    'Kiến tha lâu cũng đầy tổ.',
-    'Gieo gió thì gặt bão.',
-    'Ăn quả nhớ kẻ trồng cây.',
-    'Không có gì là không thể làm được nếu chịu khó.',
-    'Biết thì thưa thốt, không biết thì dựa cột mà nghe.',
-    'Nhất cử lưỡng tiện.',
-    'Dạy con từ thuở còn thơ.',
-    'Ở hiền gặp lành.',
-    'Mưu sự tại nhân, thành sự tại thiên.',
-    'Thắng không kiêu, bại không nản.',
-    'Tiên trách kỷ, hậu trách nhân.',
-    'Học thầy không tày học bạn.',
-    'Miệng nam mô lòng dao kiếm.',
-    'Chí công vô tư.',
-    'Nhân vô thập toàn.',
-    'Nước chảy đá mòn.',
-    'Thời gian là vàng bạc.',
-    'Sống để học, học để sống.',
-  ];
-
-  static String quoteOfDay(DateTime date) {
-    final idx = (date.year * 366 + dayOfYear(date)) % _quotes.length;
-    return _quotes[idx];
-  }
+  static String quoteOfDay(DateTime date) => CanChiHelper.quoteOfDay(date);
 }
 
 class HoangDaoHour {

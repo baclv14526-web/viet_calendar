@@ -1,3 +1,5 @@
+import 'daily_quotes.dart';
+
 /// Tính Can Chi (Thiên Can + Địa Chi) cho ngày/tháng/năm/giờ
 /// và Giờ Hoàng Đạo theo âm lịch Việt Nam chuẩn xác
 class CanChiHelper {
@@ -241,28 +243,7 @@ class CanChiHelper {
     return '三十';
   }
 
-  // ─── Danh ngôn / Câu hay theo ngày ─────────────────────────────────────────
+  // ─── Danh ngôn / Tục ngữ Việt Nam & Thế giới theo ngày ───────────────────────
 
-  static const List<String> _quotes = [
-    'Thời gian là vàng bạc, đừng để trôi đi vô ích.',
-    'Học, học nữa, học mãi. — Lênin',
-    'Có chí thì nên. — Tục ngữ Việt Nam',
-    'Uống nước nhớ nguồn. — Tục ngữ Việt Nam',
-    'Một ngày không học, mười ngày trở nên tối tăm.',
-    'Kiến tha lâu đầy tổ. — Tục ngữ Việt Nam',
-    'Người không học như ngọc không mài.',
-    'Đường dài hay biết ngựa hay, lâu ngày hay biết lòng người. — Tục ngữ',
-    'Thất bại là mẹ thành công. — Tục ngữ',
-    'Lửa thử vàng, gian nan thử sức. — Tục ngữ Việt Nam',
-    'Học thầy không tày học bạn. — Tục ngữ',
-    'Công danh là nợ anh hùng phải trả. — Nguyễn Công Trứ',
-    'Cần cù bù thông minh. — Tục ngữ',
-    'Trăm nghe không bằng một thấy. — Tục ngữ',
-    'Tiên học lễ, hậu học văn. — Tục ngữ',
-  ];
-
-  static String quoteOfDay(DateTime date) {
-    final idx = (date.day + date.month * 3 + date.year) % _quotes.length;
-    return _quotes[idx];
-  }
+  static String quoteOfDay(DateTime date) => DailyQuotes.quoteOfDay(date);
 }

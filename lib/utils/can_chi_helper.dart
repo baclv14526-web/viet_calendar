@@ -246,4 +246,7 @@ class CanChiHelper {
   // ─── Danh ngôn / Tục ngữ Việt Nam & Thế giới theo ngày ───────────────────────
 
   static String quoteOfDay(DateTime date) => DailyQuotes.quoteOfDay(date);
+
+  static String randomQuote({String? exclude}) =>
+      DailyQuotes.randomQuote(exclude: exclude);
 }

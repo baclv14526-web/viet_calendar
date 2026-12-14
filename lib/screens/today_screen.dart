@@ -20,14 +20,27 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   late DateTime _now;
   late Timer _timer;
+  late String _quote;
 
   @override
   void initState() {
     super.initState();
     _now = DateTime.now();
-    // Cập nhật đồng hồ mỗi giây để giờ hoàng đạo realtime
+    // Mỗi lần mở app chọn ngẫu nhiên 1 câu danh ngôn mới từ kho 1000 câu
+    _quote = CanChiHelper.randomQuote();
+    // Cập nhật đồng hồ mỗi phút để giờ hoàng đạo realtime
     _timer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted) return;
+      final newNow = DateTime.now();
+      final isNewDay = newNow.day != _now.day ||
+          newNow.month != _now.month ||
+          newNow.year != _now.year;
+      setState(() {
+        _now = newNow;
+        if (isNewDay) {
+          _quote = CanChiHelper.randomQuote(exclude: _quote);
+        }
+      });
     });
   }
 
@@ -217,18 +230,23 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
 
           // ── Câu danh ngôn ─────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              CanChiHelper.quoteOfDay(_now),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: Colors.grey[600],
-                fontStyle: FontStyle.italic,
-                height: 1.3,
+          GestureDetector(
+            onTap: () => setState(() {
+              _quote = CanChiHelper.randomQuote(exclude: _quote);
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                _quote,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
+                  height: 1.3,
+                ),
               ),
             ),
           ),

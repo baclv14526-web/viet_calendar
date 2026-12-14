@@ -1014,6 +1014,11 @@ class DailyQuotes {
     'Đừng bỏ lỡ vẻ đẹp của ngày hôm nay vì mải lo lắng cho ngày mai. — Ngạn ngữ',
     'Mỗi giây phút trôi qua đều là duy nhất, hãy sống sao cho thật xứng đáng. — Ngạn ngữ',
     'Hạnh phúc là khi suy nghĩ, lời nói và hành động của bạn hòa làm một. — Mahatma Gandhi',
+    'Thành công lớn nhất của đời người là giữ được trái tim nhân hậu qua mọi biến cố. — Ngạn ngữ',
+    'Học cách buông bỏ điều nhỏ nhặt để tâm trí dành chỗ cho những ước mơ lớn. — Ngạn ngữ',
+    'Càng biết ơn những gì mình đang có, bạn càng nhận lại nhiều điều tốt đẹp. — Ngạn ngữ',
+    'Một ngày sống trọn vẹn bắt đầu từ suy nghĩ tích cực vào buổi sáng sớm. — Ngạn ngữ',
+    'Sống có mục đích, làm có kỷ luật, yêu thương vô điều kiện là bí quyết của bình an. — Ngạn ngữ',
   ];
 
   static String quoteOfDay(DateTime date) {
